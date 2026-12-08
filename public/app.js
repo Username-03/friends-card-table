@@ -158,7 +158,17 @@ function render() {
   $("turn").textContent = winnerName ? `${winnerName} wins!` : (myTurn ? "Your turn" : `${game.players.find(p=>p.token===game.currentTurnToken)?.name || "Player"}'s turn`);
   $("gameMsg").textContent = game.message || "";
   $("stock").textContent = `Draw pile: ${game.stockCount}`;
-  $("discardTop").textContent = game.topDiscard ? `Top discard: ${game.topDiscard.rank}${game.topDiscard.suit}` : "Discard: empty";
+  $("discardTop").textContent = game.topDiscard ? `Top: ${game.topDiscard.rank}${game.topDiscard.suit}` : "Discard pile empty";
+  if ($("tableRoomCode")) $("tableRoomCode").textContent = game.code || currentCode || "------";
+  const discardCards = game.discardPile || (game.topDiscard ? [game.topDiscard] : []);
+  $("discardStack").innerHTML = "";
+  discardCards.slice(-5).forEach((card,i) => { const el=cardElement(card,false,true); el.classList.add("discard-mini"); el.style.setProperty("--stack-index",i); $("discardStack").appendChild(el); });
+  if (!discardCards.length) $("discardStack").innerHTML = '<span class="empty-pile">No discards yet</span>';
+  $("discardHistory").innerHTML = "";
+  const historyCards = game.discardHistory || discardCards;
+  historyCards.forEach(card => { const el=cardElement(card,false,true); el.classList.add("history-card"); $("discardHistory").appendChild(el); });
+  if (!historyCards.length) $("discardHistory").innerHTML = '<span class="history-empty">Discarded cards appear here throughout the hand.</span>';
+  $("discardHistory").scrollLeft = $("discardHistory").scrollWidth;
   $("joker").textContent = me.jokerUnlocked && me.cardJoker ? `${me.cardJoker.rank}${me.cardJoker.suit} · WILD` : "LOCKED";
   $("joker").style.color = me.jokerUnlocked ? "#176b49" : "#89948d";
   $("count").textContent = `${me.hand.length + me.pureSet.length} cards`;
