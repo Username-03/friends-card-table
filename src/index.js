@@ -128,7 +128,7 @@ export class GameRoom {
       if (this.room) return json({ ok: false });
       this.room = {
         code, hostToken, players: [], kickedTokens: [], started: false, currentTurn: 0,
-        stock: [], discards: [], cardJoker: null, winner: null,
+        stock: [], discards: [], discardHistory: [], cardJoker: null, winner: null,
         message: "Room created. Waiting for friends to join."
       };
       await this.save();
@@ -223,7 +223,7 @@ export class GameRoom {
       currentTurnToken: room.players[room.currentTurn]?.token || null,
       hostToken: room.hostToken,
       stockCount: room.stock.length,
-      topDiscard: room.discards.at(-1) || null,
+      topDiscard: room.discards.at(-1) || null,\n      discardPile: clone(room.discards),\n      discardHistory: clone(room.discardHistory || room.discards),
       winner: room.winner,
       message: room.message,
       you: {
@@ -422,7 +422,7 @@ export class GameRoom {
       const discardedPickedCard = action.id === player.pickedCardId;
       player.hand = player.hand.filter(c => c.id !== action.id);
       player.triplets = player.triplets.filter(group => !group.includes(action.id));
-      room.discards.push(card);
+      room.discards.push(card);\n      room.discardHistory ||= [];\n      room.discardHistory.push(clone(card));
 
       if (player.pendingJokerUnlock) {
         player.pendingJokerUnlock = false;
