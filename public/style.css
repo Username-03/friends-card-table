@@ -1,3 +1,69 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap');
 :root{--gold:#d8b875;--felt:#07583e;--dark:#101a15;--line:#c9a55b55}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#263b30,#080f0c 70%);color:#f6f0e4;font-family:'DM Sans',sans-serif}.shell{width:min(1440px,calc(100% - 28px));margin:auto;padding:16px 0 30px}header{text-align:center;padding:10px 0 20px}.brand{font-weight:800;letter-spacing:.2em;color:#ead7a8}.brand-mark{color:var(--gold);padding:0 8px}header p{font-size:9px;letter-spacing:.2em;color:#8d9b91}.panel,.hand-panel,.rules-panel{background:linear-gradient(145deg,#18251e,#101812);border:1px solid var(--line);border-radius:17px;padding:20px;box-shadow:0 15px 45px #0005}.lobby-panel{max-width:440px;margin:25px auto}.lobby-panel h1{font:800 36px 'Playfair Display';margin:10px 0}.muted{color:#aab5ac}label{display:grid;gap:8px;margin:18px 0}input{background:#0a120e;border:1px solid #405448;border-radius:9px;padding:12px;color:white;font:inherit}.join{display:flex;gap:8px;margin-top:10px}.join input{flex:1}button{font:700 11px 'DM Sans';cursor:pointer;border:1px solid #5b7163;background:#1c3026;color:#fff8eb;border-radius:9px;padding:10px 14px}button:disabled{opacity:.38;cursor:not-allowed}.primary{background:linear-gradient(135deg,#e1c27e,#a98240);border:0;color:#18231c}.full{width:100%}.secondary{background:#1b2b22}.hidden{display:none!important}.row{display:flex;align-items:center;gap:12px}.between{justify-content:space-between}.eyebrow{font-size:9px;letter-spacing:.18em;color:var(--gold);font-weight:800}.code{font-size:24px;letter-spacing:.2em;color:#ead7a8}.players{display:grid;gap:8px;margin:15px 0}.player,.opponent{background:#14251b;border:1px solid var(--line);border-radius:12px;padding:10px}.player small,.opponent small{display:block;color:#a8b4a9;font-size:9px;margin-top:4px}.game-screen{display:grid;gap:13px}.table-topbar,.table-meta,.hand-header,.status-strip{display:flex;align-items:center;justify-content:space-between;gap:12px}.table-brand{font-weight:800;letter-spacing:.13em;color:#e8d6a8}.table-brand span{font-size:9px;color:#8c9a90;margin-left:8px}.table-meta{font-size:10px;color:#aeb9ae}.table-meta b{color:#f0dba7;letter-spacing:.16em}.status-strip{background:#111c16;border:1px solid var(--line);border-radius:12px;padding:11px 16px}.status-strip>div:first-child{display:grid;gap:4px}.status-strip strong{font-size:13px}.joker{display:grid;gap:3px;border-left:1px solid var(--line);padding-left:18px}.joker small{font-size:8px;letter-spacing:.13em;color:#9eaa9f}.joker strong{color:#f0dba7}.turn-message{margin:0 auto 0 10px;font-size:11px;color:#bfccbF}.poker-table{position:relative;min-height:420px;border:12px solid #49301f;border-radius:220px;background:radial-gradient(ellipse at 50% 42%,#0d7953,#07583e 55%,#043a29);box-shadow:inset 0 0 0 2px #d0ad69,inset 0 0 0 8px #1b3b2d,0 18px 50px #0008;padding:26px 32px 18px;overflow:hidden}.poker-table:before{content:'';position:absolute;inset:12px;border:1px solid #e2c98b44;border-radius:200px;pointer-events:none}.opponents{position:relative;display:flex;justify-content:center;gap:12px;flex-wrap:wrap;min-height:65px;z-index:1}.opponent{text-align:center;min-width:110px;background:#102b20dd;border-color:#d5b36c77;font-size:11px}.table-center{position:relative;z-index:1;display:flex;justify-content:center;align-items:center;gap:clamp(30px,8vw,110px);padding:25px 8px 15px}.pile{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:140px}.pile-label{font-size:9px;letter-spacing:.16em;color:#f0d9a6;font-weight:800}.pile-card{width:68px;height:96px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-direction:column;box-shadow:0 5px 12px #001b12}.card-back{background:repeating-linear-gradient(45deg,#16422f,#16422f 5px,#20583f 5px,#20583f 10px);border:3px double #d6b36a;color:#e8d29b;font-size:25px}.card-back small{font-size:7px;letter-spacing:.15em}.pile b{font-size:10px;color:#e2eadf}.table-action{font-size:9px;letter-spacing:.1em;padding:8px 12px;background:#d7b66f;color:#17231b;border:0}.discard-stack{height:105px;min-width:100px;position:relative;display:flex;align-items:center;justify-content:center}.discard-mini{position:absolute!important;left:calc(50% - 28px);top:7px;width:56px!important;height:82px!important;transform:translateX(calc((var(--stack-index) - 2) * 7px)) rotate(calc((var(--stack-index) - 2) * 4deg))!important;pointer-events:none}.empty-pile,.history-empty{font-size:10px;color:#c4d3c8}.discard-history-wrap{position:relative;z-index:1;max-width:92%;margin:5px auto 0;padding:9px 12px;background:#033323b8;border:1px solid #d5b36c77;border-radius:12px}.discard-history-head{display:flex;justify-content:space-between;gap:10px;font-size:9px;letter-spacing:.13em;color:#f0d9a6}.discard-history-head small{font-size:9px;letter-spacing:0;color:#c1d1c5}.discard-history{display:flex;gap:5px;overflow-x:auto;min-height:66px;align-items:center;padding:8px 0 2px}.history-card{width:42px!important;min-width:42px!important;height:59px!important;border-radius:5px!important;pointer-events:none}.table-footer-note{text-align:center;color:#e2cb91;font-size:8px;letter-spacing:.18em;margin-top:12px}.hand-panel{padding:16px}.hand-header h2{font:700 20px 'Playfair Display';margin:4px 0}.pill{font:700 9px 'DM Sans';color:#18251d;background:#ead7a8;border-radius:20px;padding:5px 8px}.hand-tools{display:flex;gap:5px;flex-wrap:wrap}.tool-btn{font-size:9px;padding:8px 10px}.arrange-hint{font-size:10px;color:#91a095;margin:8px 0}.hand{display:flex;align-items:flex-end;justify-content:center;gap:4px;min-height:142px;padding:16px 4px 10px;overflow-x:auto}.card{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;flex:0 0 auto;width:clamp(54px,6vw,76px);height:clamp(80px,9vw,108px);background:linear-gradient(145deg,#fff,#eee9df);color:#17231d;border:1px solid #d4cec3;border-radius:8px;padding:7px;box-shadow:0 5px 12px #0004;font-weight:800;user-select:none}.card.red{color:#c62f3c}.card.black{color:#17231d}.card .rank{font-size:18px}.card .suit{font-size:16px}.card.selected{outline:3px solid var(--gold);transform:translateY(-11px)}.card.locked{outline:2px solid #d8b875}.card.dragging{opacity:.4}.card.drop-target{outline:2px dashed var(--gold)}.pure,.groups{display:flex;gap:10px;flex-wrap:wrap}.purelabel{font-size:9px;color:#ead7a8;font-weight:800}.controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}.controls button{font-size:10px}.danger{background:#582b27;border-color:#985149}.group{padding:9px;border:1px solid var(--line);border-radius:10px;background:#111e17}.group strong{font-size:9px;color:#ead7a8}.group .cards{display:flex;gap:4px;margin:7px 0}.group .card{width:40px;height:58px;padding:4px}.group .card .rank{font-size:12px}.rules-panel{padding:14px 18px;color:#c1cbc2}.rules-panel summary{cursor:pointer;color:#ead7a8;font-weight:700}.rules-panel li{font-size:10px;line-height:1.6}.notice{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:20;background:#f4e6c4;color:#17231d;padding:12px 18px;border-radius:12px;box-shadow:0 8px 30px #0008;font-size:12px}.kick-button{display:inline-flex;margin:6px;padding:5px 9px;border-radius:20px;border:1px solid #b77c69;background:#3a1714;color:#ffe1d7;font-size:9px}footer{text-align:center;color:#64746a;font-size:10px;padding:20px}
 @media(max-width:720px){.shell{width:calc(100% - 12px);padding-top:6px}.table-brand{font-size:10px}.table-brand span{display:none}.table-meta{font-size:8px}.status-strip{gap:9px;padding:9px}.joker{padding-left:10px}.turn-message{font-size:9px}.poker-table{min-height:370px;border-width:8px;border-radius:100px;padding:20px 8px 15px}.poker-table:before{inset:8px;border-radius:90px}.opponents{gap:5px;min-height:55px}.opponent{min-width:83px;padding:6px;font-size:9px}.table-center{gap:12px;padding:18px 0 12px}.pile{min-width:100px}.pile-card{width:55px;height:79px}.discard-stack{height:88px;min-width:80px}.discard-mini{width:48px!important;height:70px!important;left:calc(50% - 24px)}.discard-history-wrap{max-width:97%;padding:7px}.discard-history-head{font-size:8px}.discard-history-head small{font-size:8px}.history-card{width:34px!important;min-width:34px!important;height:48px!important}.table-footer-note{font-size:7px;letter-spacing:.1em}.hand-header{align-items:flex-start;flex-direction:column}.hand{justify-content:flex-start;gap:2px;min-height:120px}.card{width:clamp(46px,11vw,62px);height:clamp(68px,17vw,90px);padding:5px}.card .rank{font-size:15px}.card .suit{font-size:13px}.controls button{flex:1 1 40%;padding:9px 6px}}
+
+/* Compact single-screen game layout */
+body.playing{height:100svh;overflow:hidden}
+body.playing .shell{width:min(1500px,calc(100% - 20px));height:100svh;padding:8px 0;display:flex;flex-direction:column;gap:8px}
+body.playing header,body.playing footer{display:none}
+body.playing .game-screen{flex:1;min-height:0;grid-template-rows:auto auto minmax(190px,1fr) auto;gap:8px}
+body.playing .table-topbar{min-height:28px}
+body.playing .status-strip{padding:7px 12px}
+body.playing .poker-table{min-height:0;height:100%;padding:12px 22px 9px;border-width:8px;border-radius:150px;display:flex;flex-direction:column;justify-content:space-between}
+body.playing .opponents{min-height:42px;gap:7px}
+body.playing .opponent{padding:6px 10px;min-width:90px}
+body.playing .table-center{padding:5px 0;gap:clamp(22px,7vw,80px)}
+body.playing .pile-card{width:48px;height:68px}
+body.playing .discard-stack{height:72px;min-width:75px}
+body.playing .discard-mini{width:42px!important;height:62px!important;left:calc(50% - 21px)}
+body.playing .discard-history-wrap{margin:2px auto 0;padding:5px 10px}
+body.playing .discard-history{min-height:48px;padding:4px 0 0}
+body.playing .history-card{width:30px!important;min-width:30px!important;height:42px!important}
+body.playing .table-footer-note{margin-top:3px}
+body.playing .hand-panel{padding:9px 12px;min-height:0}
+body.playing .hand-header h2{font-size:16px}
+body.playing .arrange-hint{margin:3px 0;font-size:9px}
+body.playing .hand{min-height:94px;padding:8px 4px 5px;justify-content:center;overflow-x:auto}
+body.playing .card{width:clamp(43px,5.1vw,62px);height:clamp(64px,7.4vw,82px);padding:5px}
+body.playing .card .rank{font-size:15px}
+body.playing .card .suit{font-size:13px}
+body.playing .card.grouped-card{outline:2px solid #58c98c;outline-offset:1px}
+body.playing .controls{margin:5px 0 0;gap:6px}
+body.playing .controls button{padding:8px 16px;font-size:10px}
+body.playing .rules-panel{padding:7px 12px}
+body.playing .move-tool{display:none}
+@media(max-width:720px){
+ body.playing .shell{width:calc(100% - 8px);padding:4px 0;gap:5px}
+ body.playing .game-screen{grid-template-rows:auto auto minmax(155px,1fr) auto;gap:5px}
+ body.playing .table-brand{font-size:10px}
+ body.playing .status-strip{padding:5px 8px}
+ body.playing .poker-table{border-radius:76px;padding:9px 5px 7px;border-width:6px}
+ body.playing .opponents{min-height:32px;gap:3px}
+ body.playing .opponent{min-width:68px;padding:4px 6px;font-size:8px}
+ body.playing .opponent small{font-size:7px}
+ body.playing .table-center{gap:8px;padding:2px 0}
+ body.playing .pile{min-width:78px;gap:4px}
+ body.playing .pile-label{font-size:7px}
+ body.playing .pile-card{width:38px;height:54px}
+ body.playing .discard-stack{height:58px;min-width:58px}
+ body.playing .discard-mini{width:34px!important;height:49px!important;left:calc(50% - 17px)}
+ body.playing .table-action{font-size:7px;padding:5px 7px}
+ body.playing .discard-history-wrap{max-width:96%;padding:4px 6px}
+ body.playing .discard-history-head{font-size:7px}
+ body.playing .discard-history{min-height:34px;gap:3px;padding:3px 0 0}
+ body.playing .history-card{width:22px!important;min-width:22px!important;height:31px!important}
+ body.playing .table-footer-note{font-size:6px;margin-top:1px}
+ body.playing .hand-panel{padding:6px}
+ body.playing .hand-header{flex-direction:row;align-items:center}
+ body.playing .hand-header h2{font-size:13px}
+ body.playing .hand-tools{gap:3px}
+ body.playing .tool-btn{padding:6px 8px;font-size:8px}
+ body.playing .hand{justify-content:flex-start;min-height:80px;padding:7px 2px 4px;gap:3px}
+ body.playing .card{width:clamp(37px,7.4vw,50px);height:clamp(55px,10.5vw,68px);padding:4px}
+ body.playing .card .rank{font-size:12px}
+ body.playing .card .suit{font-size:10px}
+ body.playing .controls{gap:4px;margin-top:3px}
+ body.playing .controls button{flex:1;padding:7px 5px;font-size:8px}
+ body.playing .move-tool{display:inline-block}
+ body.playing .rules-panel{font-size:9px}
+}
