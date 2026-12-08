@@ -17,7 +17,8 @@ function makeDeck(playerCount) {
     }
   };
   addDeck(1);
-  if (playerCount === 3) {
+  if (playerCount === 2) { /* one standard deck plus printed jokers is the balanced two-player pack */ }
+  else if (playerCount === 3) {
     const second = [];
     let n = 0;
     for (const suit of SUITS) for (const rank of RANKS) {
@@ -148,7 +149,7 @@ export class GameRoom {
         if (this.room.started) return json({ error: "This game has already started. Rejoin using the same browser session." }, 403);
         if (this.room.players.length >= 5) return json({ error: "This room is full." }, 403);
         player = {
-          token, name, hand: [], pureSet: [], triplets: [],
+          token, name, hand: [], pureSet: [], triplets: [], discardHistory: [],
           jokerUnlocked: false, pickedThisTurn: false, pickedCardId: null,
           hasEverPicked: false, pendingJokerUnlock: false,
           isHost: token === this.room.hostToken
@@ -226,6 +227,7 @@ export class GameRoom {
       topDiscard: room.discards.at(-1) || null,
       discardPile: clone(room.discards),
       discardHistory: clone(room.discardHistory || room.discards),
+      playerDiscardHistories: room.players.map(p => ({ token:p.token, name:p.name, cards:clone(p.discardHistory || []) })),
       winner: room.winner,
       message: room.message,
       you: {
@@ -330,12 +332,13 @@ export class GameRoom {
     if (action.type === "start") {
       if (player.token !== room.hostToken) this.fail("Only the room creator can start.");
       if (room.started) this.fail("The game has already started.");
-      if (![3,4,5].includes(room.players.length)) this.fail("This version supports 3, 4 or 5 players.");
+      if (![2,3,4,5].includes(room.players.length)) this.fail("This version supports 2, 3, 4 or 5 players.");
       const deck = makeDeck(room.players.length);
       for (const p of room.players) {
         p.hand = deck.splice(0, 13);
         p.pureSet = [];
         p.triplets = [];
+        p.discardHistory = [];
         p.jokerUnlocked = false;
         p.pickedThisTurn = false;
         p.pickedCardId = null;
@@ -392,18 +395,11 @@ export class GameRoom {
     if (action.type === "addTriplet") {
       if (!room.started || room.winner) this.fail("The game isn't active.");
       const ids = Array.isArray(action.ids) ? action.ids : [];
-      if (ids.length !== 3 || new Set(ids).size !== 3) this.fail("Select exactly three different cards.");
-      if (player.triplets.length >= 3) this.fail("You already have three triplets.");
-      if (player.triplets.flat().some(id => ids.includes(id))) this.fail("A card can only belong to one triplet.");
-      const cards = findCards(player, ids);
-      const wildRank = player.jokerUnlocked ? room.cardJoker?.rank : null;
-      if (cards.length !== 3 || !validTriplet(cards, wildRank)) {
-        this.fail(player.jokerUnlocked
-          ? "A triplet needs matching ranks; printed jokers and your unlocked card joker can fill gaps."
-          : "Before your joker unlocks, use matching ranks or printed jokers.");
-      }
+      if (ids.length < 1 || new Set(ids).size !== ids.length) this.fail("Select one or more different cards to group.");
+      if (ids.some(id => !player.hand.some(c => c.id === id))) this.fail("A selected card is not in your hand.");
+      player.triplets = (player.triplets || []).filter(group => !group.some(id => ids.includes(id)));
       player.triplets.push(ids);
-      room.message = `${player.name} arranged a triplet.`;
+      room.message = `${player.name} grouped ${ids.length} card${ids.length===1?"":"s"}.`;
       return this.saveAndBroadcast();
     }
 
@@ -413,6 +409,43 @@ export class GameRoom {
       if (!Number.isInteger(index) || index < 0 || index >= player.triplets.length) this.fail("Triplet not found.");
       player.triplets.splice(index, 1);
       room.message = `${player.name} changed a triplet arrangement.`;
+      return this.saveAndBroadcast();
+    }
+
+    if (action.type === "declare") {
+      this.isTurn(player);
+      if (!player.pickedThisTurn || !player.pickedCardId) this.fail("Pick a card before declaring.");
+      if (!player.jokerUnlocked || !player.pureSet || player.pureSet.length !== 4) this.fail("Confirm your pure set and unlock your joker before declaring.");
+      const pickedId = player.pickedCardId;
+      const remaining = player.hand.filter(c => c.id !== pickedId);
+      const originalHand = player.hand;
+      player.hand = remaining;
+      const valid = allTripletsValid(player, room.cardJoker?.rank);
+      player.hand = originalHand;
+      if (valid) {
+        const picked = player.hand.find(c => c.id === pickedId);
+        player.hand = player.hand.filter(c => c.id !== pickedId);
+        room.discards.push(picked);
+        room.discardHistory ||= [];
+        room.discardHistory.push(clone(picked));
+        player.discardHistory ||= [];
+        player.discardHistory.push(clone(picked));
+        player.pickedThisTurn = false;
+        player.pickedCardId = null;
+        room.winner = player.token;
+        room.message = `${player.name} declared a valid hand and wins!`;
+      } else {
+        const name = player.name;
+        const index = room.players.findIndex(p => p.token === player.token);
+        room.players.splice(index, 1); // eliminated player's cards are permanently removed
+        if (room.players.length <= 1) {
+          room.winner = room.players[0]?.token || null;
+          room.message = room.players[0] ? `${name} made a foul declaration and was eliminated. ${room.players[0].name} wins by default.` : `${name} was eliminated.`;
+        } else {
+          room.currentTurn = index % room.players.length;
+          room.message = `${name} made a foul declaration and was eliminated. ${room.players[room.currentTurn].name}'s turn.`;
+        }
+      }
       return this.saveAndBroadcast();
     }
 
@@ -427,6 +460,8 @@ export class GameRoom {
       room.discards.push(card);
       room.discardHistory ||= [];
       room.discardHistory.push(clone(card));
+      player.discardHistory ||= [];
+      player.discardHistory.push(clone(card));
 
       if (player.pendingJokerUnlock) {
         player.pendingJokerUnlock = false;
@@ -436,13 +471,8 @@ export class GameRoom {
       player.pickedThisTurn = false;
       player.pickedCardId = null;
 
-      if (discardedPickedCard && player.jokerUnlocked && allTripletsValid(player, room.cardJoker?.rank)) {
-        room.winner = player.token;
-        room.message = `${player.name} wins!`;
-      } else {
-        room.currentTurn = (room.currentTurn + 1) % room.players.length;
-        room.message = `${player.name} discarded. ${room.players[room.currentTurn].name}'s turn.`;
-      }
+      room.currentTurn = (room.currentTurn + 1) % room.players.length;
+      room.message = `${player.name} discarded. ${room.players[room.currentTurn].name}'s turn.`;
       return this.saveAndBroadcast();
     }
 
