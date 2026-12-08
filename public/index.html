@@ -13,7 +13,7 @@
   <label>Your name<input id="name" maxlength="18" placeholder="Enter your name"></label>
   <button id="create" class="primary full">Create a room</button>
   <div class="join"><input id="code" maxlength="6" placeholder="ROOM CODE"><button id="join">Join room</button></div>
-  <small>Supports 3, 4 or 5 players.</small>
+  <small>Supports 2, 3, 4 or 5 players.</small>
 </section>
 
 <section id="room" class="panel hidden">
@@ -24,19 +24,19 @@
 </section>
 
 <section id="game" class="game-screen hidden">
-<div class="table-topbar"><div class="table-brand">♠ FRIENDS RUMMY <span>PRIVATE TABLE</span></div><div class="table-meta">ROOM <b id="tableRoomCode">------</b><button id="copy" class="secondary">Invite</button></div></div>
+<div class="table-topbar"><div class="table-brand">♠ FRIENDS RUMMY <span>PRIVATE TABLE</span></div><div class="table-meta">ROOM <b id="tableRoomCode">------</b><button id="copyInvite" class="secondary">Invite</button></div></div>
 <div class="status-strip"><div><small class="eyebrow">TURN</small><strong id="turn">Waiting…</strong></div><div class="joker"><small>YOUR CARD JOKER</small><strong id="joker">LOCKED</strong></div><p id="gameMsg" class="turn-message"></p></div>
 <div class="poker-table"><div id="opponents" class="opponents"></div>
 <div class="table-center">
 <div class="pile"><span class="pile-label">CLOSED DECK</span><div class="pile-card card-back">♠<small>RUMMY</small></div><b id="stock">Draw pile: 0</b><button id="pickStock" class="table-action">DRAW</button></div>
 <div class="pile"><span class="pile-label">OPEN DISCARD PILE</span><div id="discardStack" class="discard-stack"><span class="empty-pile">No discards yet</span></div><b id="discardTop">Discard pile empty</b><button id="pickDiscard" class="table-action">PICK OPEN CARD</button></div>
 </div>
-<div class="discard-history-wrap"><div class="discard-history-head"><b>OPEN DISCARD HISTORY</b><small>Visible to every player</small></div><div id="discardHistory" class="discard-history"><span class="history-empty">Discarded cards appear here throughout the hand.</span></div></div>
+<div class="discard-history-wrap"><div class="discard-history-head"><b>DISCARD HISTORY</b><small>All players · same screen</small></div><div id="discardHistory" class="discard-history"><span class="history-empty">Discarded cards appear here.</span></div><div id="playerDiscardTabs" class="player-discard-tabs"></div><div id="playerDiscardCards" class="discard-history hidden"></div></div>
 <div class="table-footer-note">PICK ONE CARD · ARRANGE YOUR HAND · DISCARD ONE CARD</div></div>
 <div class="hand-panel"><div class="hand-header"><div><small class="eyebrow">YOUR PRIVATE HAND</small><h2>Your cards <span id="count" class="pill">13 cards</span></h2></div><div class="hand-tools"><button id="moveLeft" class="tool-btn move-tool" aria-label="Move selected card left">←</button><button id="moveRight" class="tool-btn move-tool" aria-label="Move selected card right">→</button></div></div>
-<p class="arrange-hint">Select cards, then group them. Drag to rearrange.</p><div id="pure" class="pure"></div><div id="hand" class="hand"></div>
-<div class="controls"><button id="sortRankBottom" class="tool-btn">Sort</button><button id="triplet">Group</button><button id="confirm" class="primary">Confirm pure set</button><button id="discard" class="danger">Discard</button></div></div>
-<details class="rules-panel"><summary>Game rules</summary><ol><li>Each player receives 13 freshly shuffled cards.</li><li>Pick one card and discard one card on your turn.</li><li>Four equal-rank cards form a manually confirmed, permanently locked pure set.</li><li>Joker visibility unlocks according to your pure-set confirmation and discard rules.</li><li>Make three triplets; printed jokers and your unlocked common card joker are wild.</li><li>Win by discarding the card just picked with your pure set and three valid triplets.</li><li>When the stock empties, shuffle discards back while preserving the top discard.</li></ol></details>
+<p class="arrange-hint">Select any cards to group them. Groups stay together with space between them. Drag to rearrange.</p><div id="pickedCardLabel" class="picked-card-label">No new card picked</div><div id="pure" class="pure"></div><div id="hand" class="hand"></div>
+<div class="controls"><button id="sortRankBottom" class="tool-btn">Sort</button><button id="triplet">Group</button><button id="confirm" class="primary">Confirm pure set</button><button id="discard" class="danger">Drop</button><button id="declareHand" class="primary">Declare</button></div></div>
+<details class="rules-panel"><summary>Game rules</summary><ol><li>Each player receives 13 freshly shuffled cards.</li><li>Pick one card and discard one card on your turn.</li><li>Four equal-rank cards form a manually confirmed, permanently locked pure set.</li><li>Joker visibility unlocks according to your pure-set confirmation and discard rules.</li><li>Group cards freely; the game checks three valid triplets only when you declare.</li><li>Declare with a valid pure set and three triplets. A foul declaration eliminates you and removes your cards from play.</li><li>When the stock empties, shuffle discards back while preserving the top discard.</li></ol></details>
 </section>
 <div id="notice" class="notice hidden"></div>
 <footer>Friends Card Table · Cloudflare edition</footer>
