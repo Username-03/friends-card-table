@@ -83,11 +83,12 @@ $("triplet").onclick = () => {
   if (game) { const rest = orderedHand(game.you.hand).filter(c => !selected.has(c.id)); handOrder = [...rest.map(c=>c.id), ...ids]; }
   selected.clear(); send("addTriplet",{ids});
 };
+$("declareHand").onclick = () => send("declare");
 $("discard").onclick = () => {
   if (selected.size !== 1) return notify("Select exactly one card to discard.");
   const id = [...selected][0]; selected.clear(); send("discard",{id});
 };
-$("copy").onclick = async () => {
+$("copyInvite").onclick = async () => {
   try {
     await navigator.clipboard.writeText(`${location.origin}/?room=${game.code}`);
     notify("Invite link copied. Send it to your friends.");
@@ -153,7 +154,7 @@ function render() {
     $("players").appendChild(item);
   });
   $("start").classList.toggle("hidden", game.started || me.token !== game.hostToken);
-  $("start").disabled = game.players.length < 3 || game.players.length > 5;
+  $("start").disabled = game.players.length < 2 || game.players.length > 5;
 
   if (!game.started) return;
   const myTurn = game.currentTurnToken === me.token;
@@ -172,9 +173,38 @@ function render() {
   historyCards.forEach(card => { const el=cardElement(card,false,true); el.classList.add("history-card"); $("discardHistory").appendChild(el); });
   if (!historyCards.length) $("discardHistory").innerHTML = '<span class="history-empty">Discarded cards appear here throughout the hand.</span>';
   $("discardHistory").scrollLeft = $("discardHistory").scrollWidth;
+  // Compact player-specific discard tabs stay inside the table.
+  let tabs = $("playerDiscardTabs");
+  if (tabs) {
+    tabs.innerHTML = "";
+    (game.playerDiscardHistories || []).forEach((entry, index) => {
+      const tab = document.createElement("button");
+      tab.className = "discard-player-tab";
+      tab.textContent = `${entry.name} · ${(entry.cards||[]).length}`;
+      tab.onclick = () => {
+        const panel = $("playerDiscardCards");
+        panel.innerHTML = "";
+        (entry.cards||[]).forEach(card => {
+          const el = cardElement(card,false,true);
+          el.classList.add("history-card");
+          panel.appendChild(el);
+        });
+        panel.classList.toggle("hidden", !(entry.cards||[]).length);
+        tab.parentElement.querySelectorAll("button").forEach(b=>b.classList.remove("active"));
+        tab.classList.add("active");
+      };
+      tabs.appendChild(tab);
+    });
+  }
   $("joker").textContent = me.jokerUnlocked && me.cardJoker ? `${me.cardJoker.rank}${me.cardJoker.suit} · WILD` : "LOCKED";
   $("joker").style.color = me.jokerUnlocked ? "#176b49" : "#89948d";
   $("count").textContent = `${me.hand.length + me.pureSet.length} cards`;
+  const pickedLabel = $("pickedCardLabel");
+  if (pickedLabel) {
+    const picked = me.pickedCardId && me.hand.find(c=>c.id===me.pickedCardId);
+    pickedLabel.textContent = picked ? `JUST PICKED: ${picked.rank}${picked.suit}` : "No new card picked";
+    pickedLabel.classList.toggle("has-picked", !!picked);
+  }
 
   $("opponents").innerHTML = "";
   game.players.filter(p=>p.token!==me.token).forEach(p=>{
@@ -205,14 +235,17 @@ function render() {
 
   $("hand").innerHTML = "";
   const baseOrder = orderedHand(me.hand);
-  const groupedIds = (me.triplets || []).flat();
-  const displayHand = [...baseOrder.filter(c => !groupedIds.includes(c.id)), ...groupedIds.map(id => me.hand.find(c => c.id === id)).filter(Boolean)];
+  const groups = me.triplets || [];
+  const groupedIds = groups.flat();
+  const groupStarts = new Set(groups.map(g=>g[0]));
+  const displayHand = [...baseOrder.filter(c => !groupedIds.includes(c.id)), ...groups.flatMap(g=>g.map(id=>me.hand.find(c=>c.id===id)).filter(Boolean))];
   displayHand.forEach(c=>{
     const handCard = cardElement(c,selected.has(c.id),false,()=>{
       if(selected.has(c.id)) selected.delete(c.id); else selected.add(c.id);
       render();
     });
     if (groupedIds.includes(c.id)) handCard.classList.add("grouped-card");
+    if (groupStarts.has(c.id)) handCard.classList.add("group-start");
     handCard.draggable = true;
     handCard.dataset.cardId = c.id;
     handCard.addEventListener("dragstart", e => { draggingCardId = c.id; handCard.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", c.id); });
@@ -229,9 +262,11 @@ function render() {
     (!me.hasEverPicked || (myTurn && me.pickedThisTurn));
   $("confirm").disabled = !pureCanConfirm || !!game.winner;
   $("confirm").textContent = me.pureSet.length ? "Pure set locked" : "Confirm pure set";
-  $("triplet").disabled = selected.size!==3 || me.triplets.length>=3 || !!game.winner;
+  $("triplet").disabled = selected.size<1 || !!game.winner;
+  $("triplet").textContent = "Group";
   $("sortRankBottom").disabled = !me.hand.length;
   $("discard").disabled = !myTurn || !me.pickedThisTurn || selected.size!==1 || !!game.winner;
+  $("declareHand").disabled = !myTurn || !me.pickedThisTurn || !me.jokerUnlocked || !!game.winner;
   $("pickStock").disabled = !myTurn || me.pickedThisTurn || !!game.winner;
   $("pickDiscard").disabled = !myTurn || me.pickedThisTurn || !game.topDiscard || !!game.winner;
 }
