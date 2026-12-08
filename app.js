@@ -1,0 +1,239 @@
+const $ = id => document.getElementById(id);
+let socket = null, game = null, selected = new Set(), toastTimer = null;
+let currentCode = null, currentToken = null;
+let handOrder = [], draggingCardId = null;
+
+function notify(message) {
+  $("notice").textContent = message;
+  $("notice").classList.remove("hidden");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $("notice").classList.add("hidden"), 3600);
+}
+function getName() { return $("name").value.trim() || "Player"; }
+function tokenFor(code) {
+  const key = `friends-card-token-${code}`;
+  let token = localStorage.getItem(key);
+  if (!token) {
+    token = crypto.randomUUID() + crypto.randomUUID();
+    localStorage.setItem(key, token);
+  }
+  return token;
+}
+async function createRoom() {
+  const token = crypto.randomUUID() + crypto.randomUUID();
+  const response = await fetch("/api/create", {
+    method: "POST", headers: {"content-type":"application/json"},
+    body: JSON.stringify({token})
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || "Couldn't create room.");
+  localStorage.setItem(`friends-card-token-${data.code}`, token);
+  connect(data.code, token);
+}
+function joinRoom(code) {
+  code = String(code || "").trim().toUpperCase();
+  if (!/^[A-Z0-9]{6}$/.test(code)) throw new Error("Enter the 6-character room code.");
+  connect(code, tokenFor(code));
+}
+function connect(code, token) {
+  if (socket) socket.close();
+  currentCode = code; currentToken = token;
+  localStorage.setItem(`friends-card-name-${code}`, getName());
+  const url = new URL(`/room/${code}`, location.href);
+  url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
+  url.searchParams.set("name", getName());
+  url.searchParams.set("token", token);
+  socket = new WebSocket(url);
+  socket.onopen = () => {
+    $("lobby").classList.add("hidden");
+    $("room").classList.remove("hidden");
+    $("roomCode").textContent = code;
+    history.replaceState({}, "", `?room=${code}`);
+  };
+  socket.onmessage = event => {
+    let data;
+    try { data = JSON.parse(event.data); } catch { return; }
+    if (data.type === "state") { game = data; render(); }
+    if (data.type === "notice") notify(data.message);
+    if (data.type === "error") notify(data.message);
+  };
+  socket.onerror = () => notify("Connection issue. Check your internet and try again.");
+  socket.onclose = () => {
+    if (game && !game.winner) notify("Disconnected. Refresh this page to reconnect to your saved game.");
+  };
+}
+function send(type, payload={}) {
+  if (!socket || socket.readyState !== WebSocket.OPEN) return notify("Not connected. Refresh to reconnect.");
+  socket.send(JSON.stringify({type, ...payload}));
+}
+$("create").onclick = async () => {
+  try { await createRoom(); } catch (e) { notify(e.message); }
+};
+$("join").onclick = () => {
+  try { joinRoom($("code").value); } catch (e) { notify(e.message); }
+};
+$("start").onclick = () => send("start");
+$("pickStock").onclick = () => { selected.clear(); send("pick",{from:"stock"}); };
+$("pickDiscard").onclick = () => { selected.clear(); send("pick",{from:"discard"}); };
+$("confirm").onclick = () => {
+  const ids = [...selected]; selected.clear(); send("confirmPureSet",{ids});
+};
+$("triplet").onclick = () => {
+  const ids = [...selected]; selected.clear(); send("addTriplet",{ids});
+};
+$("discard").onclick = () => {
+  if (selected.size !== 1) return notify("Select exactly one card to discard.");
+  const id = [...selected][0]; selected.clear(); send("discard",{id});
+};
+$("copy").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(`${location.origin}/?room=${game.code}`);
+    notify("Invite link copied. Send it to your friends.");
+  } catch { notify(`Room code: ${game.code}`); }
+};
+
+function cardElement(card, chosen=false, locked=false, onClick=null) {
+  const el = document.createElement("button");
+  el.type = "button";
+  const red = ["♥","♦"].includes(card.suit);
+  el.className = `card ${red?"red":"black"}${chosen?" selected":""}${locked?" locked":""}${card.joker?" joker":""}`;
+  const rank = document.createElement("span"); rank.className = "rank";
+  rank.textContent = card.joker ? "JOKER" : card.rank;
+  const suit = document.createElement("span"); suit.className = "suit";
+  suit.textContent = card.joker ? "★" : card.suit;
+  el.append(rank,suit);
+  if (onClick) el.onclick = onClick;
+  return el;
+}
+function rankValue(card) { return ({A:1,J:11,Q:12,K:13}[card.rank] || Number(card.rank) || 0); }
+function orderedHand(hand) {
+  const ids = new Set(hand.map(c => c.id));
+  handOrder = handOrder.filter(id => ids.has(id));
+  hand.forEach(c => { if (!handOrder.includes(c.id)) handOrder.push(c.id); });
+  return [...hand].sort((a,b) => handOrder.indexOf(a.id) - handOrder.indexOf(b.id));
+}
+function moveSelected(delta) {
+  if (selected.size !== 1 || !game) return notify("Select one card to move.");
+  const id = [...selected][0], hand = orderedHand(game.you.hand), i = hand.findIndex(c => c.id === id), j = Math.max(0, Math.min(hand.length-1, i+delta));
+  if (i < 0 || i === j) return;
+  [hand[i],hand[j]] = [hand[j],hand[i]]; handOrder = hand.map(c=>c.id); render();
+}
+$("moveLeft").onclick = () => moveSelected(-1);
+$("moveRight").onclick = () => moveSelected(1);
+$("sortRank").onclick = () => { if (!game) return; handOrder = [...game.you.hand].sort((a,b)=>rankValue(a)-rankValue(b) || String(a.suit).localeCompare(String(b.suit))).map(c=>c.id); render(); };
+$("sortSuit").onclick = () => { if (!game) return; const suits={"♠":0,"♥":1,"♦":2,"♣":3}; handOrder = [...game.you.hand].sort((a,b)=>(suits[a.suit]??4)-(suits[b.suit]??4) || rankValue(a)-rankValue(b)).map(c=>c.id); render(); };
+function render() {
+  if (!game) return;
+  const me = game.you;
+  $("lobby").classList.add("hidden");
+  $("room").classList.toggle("hidden", game.started);
+  $("game").classList.toggle("hidden", !game.started);
+
+  $("roomMsg").textContent = game.message || "Waiting for friends…";
+  $("players").innerHTML = "";
+  game.players.forEach(p => {
+    const item = document.createElement("div"); item.className = "player";
+    item.textContent = `${p.name}${p.isHost?" · Host":""}`;
+    const sub = document.createElement("small");
+    sub.textContent = `${p.cardCount} cards · ${p.pureLocked?"Pure set confirmed":"Pure set not confirmed"} · ${p.online?"Online":"Disconnected"}`;
+    item.appendChild(sub);
+    if (me.token === game.hostToken && p.token !== me.token) {
+      const kick = document.createElement("button");
+      kick.className = "kick-button";
+      kick.textContent = "Kick";
+      kick.title = `Remove ${p.name} from this room`;
+      kick.onclick = () => {
+        if (confirm(`Remove ${p.name} from this room?`)) send("kick", {token:p.token});
+      };
+      item.appendChild(kick);
+    }
+    $("players").appendChild(item);
+  });
+  $("start").classList.toggle("hidden", game.started || me.token !== game.hostToken);
+  $("start").disabled = game.players.length < 3 || game.players.length > 5;
+
+  if (!game.started) return;
+  const myTurn = game.currentTurnToken === me.token;
+  const winnerName = game.players.find(p => p.token === game.winner)?.name;
+  $("turn").textContent = winnerName ? `${winnerName} wins!` : (myTurn ? "Your turn" : `${game.players.find(p=>p.token===game.currentTurnToken)?.name || "Player"}'s turn`);
+  $("gameMsg").textContent = game.message || "";
+  $("stock").textContent = `Draw pile: ${game.stockCount}`;
+  $("discardTop").textContent = game.topDiscard ? `Top discard: ${game.topDiscard.rank}${game.topDiscard.suit}` : "Discard: empty";
+  $("joker").textContent = me.jokerUnlocked && me.cardJoker ? `${me.cardJoker.rank}${me.cardJoker.suit} · WILD` : "LOCKED";
+  $("joker").style.color = me.jokerUnlocked ? "#176b49" : "#89948d";
+  $("count").textContent = `${me.hand.length + me.pureSet.length} cards`;
+
+  $("opponents").innerHTML = "";
+  game.players.filter(p=>p.token!==me.token).forEach(p=>{
+    const el=document.createElement("div");el.className="opponent";
+    el.textContent=p.name;
+    const small=document.createElement("small");
+    small.textContent=`${p.cardCount} cards · ${p.pureLocked?"Pure set confirmed":"Collecting cards"}`;
+    el.appendChild(small);
+    if (me.token === game.hostToken) {
+      const kick = document.createElement("button");
+      kick.className = "kick-button";
+      kick.textContent = "Kick";
+      kick.onclick = () => {
+        if (confirm(`Remove ${p.name} from this room?`)) send("kick", {token:p.token});
+      };
+      el.appendChild(kick);
+    }
+    $("opponents").appendChild(el);
+  });
+
+  $("pure").innerHTML = "";
+  if (me.pureSet.length) {
+    const label=document.createElement("div");label.className="purelabel";label.textContent="🔒 CONFIRMED PURE SET";
+    const row=document.createElement("div");row.className="cards";
+    me.pureSet.forEach(c=>row.appendChild(cardElement(c,false,true)));
+    $("pure").append(label,row);
+  }
+
+  $("hand").innerHTML = "";
+  orderedHand(me.hand).forEach(c=>{
+    const handCard = cardElement(c,selected.has(c.id),false,()=>{
+      if(selected.has(c.id)) selected.delete(c.id); else selected.add(c.id);
+      render();
+    });
+    handCard.draggable = true;
+    handCard.dataset.cardId = c.id;
+    handCard.addEventListener("dragstart", e => { draggingCardId = c.id; handCard.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", c.id); });
+    handCard.addEventListener("dragend", () => { draggingCardId = null; handCard.classList.remove("dragging"); document.querySelectorAll(".drop-target").forEach(x=>x.classList.remove("drop-target")); });
+    handCard.addEventListener("dragover", e => { if (draggingCardId && draggingCardId !== c.id) { e.preventDefault(); handCard.classList.add("drop-target"); } });
+    handCard.addEventListener("dragleave", () => handCard.classList.remove("drop-target"));
+    handCard.addEventListener("drop", e => { e.preventDefault(); const from=e.dataTransfer.getData("text/plain") || draggingCardId; const order=orderedHand(me.hand); const a=order.findIndex(x=>x.id===from), b=order.findIndex(x=>x.id===c.id); if(a>=0&&b>=0){const [moved]=order.splice(a,1);order.splice(b,0,moved);handOrder=order.map(x=>x.id);render();} });
+    $("hand").appendChild(handCard);
+  });
+
+  $("groups").innerHTML = "";
+  me.triplets.forEach((group,index)=>{
+    const box=document.createElement("div");box.className="group";
+    const title=document.createElement("strong");title.textContent=`TRIPLET ${index+1}`;
+    const cards=document.createElement("div");cards.className="cards";
+    group.forEach(id=>{
+      const card=me.hand.find(c=>c.id===id);
+      if(card) cards.appendChild(cardElement(card,false,true));
+    });
+    const remove=document.createElement("button");remove.textContent="Remove triplet";
+    remove.onclick=()=>send("removeTriplet",{index});
+    box.append(title,cards,remove);$("groups").appendChild(box);
+  });
+
+  const pureCanConfirm = !me.pureSet.length && selected.size===4 &&
+    (!me.hasEverPicked || (myTurn && me.pickedThisTurn));
+  $("confirm").disabled = !pureCanConfirm || !!game.winner;
+  $("confirm").textContent = me.pureSet.length ? "Pure set locked" : "Confirm selected 4 as pure set";
+  $("triplet").disabled = selected.size!==3 || me.triplets.length>=3 || !!game.winner;
+  $("discard").disabled = !myTurn || !me.pickedThisTurn || selected.size!==1 || !!game.winner;
+  $("pickStock").disabled = !myTurn || me.pickedThisTurn || !!game.winner;
+  $("pickDiscard").disabled = !myTurn || me.pickedThisTurn || !game.topDiscard || !!game.winner;
+}
+const initialRoom = new URLSearchParams(location.search).get("room");
+if (initialRoom) {
+  const code = initialRoom.toUpperCase();
+  $("code").value = code;
+  const savedName = localStorage.getItem(`friends-card-name-${code}`);
+  if (savedName) $("name").value = savedName;
+  try { connect(code, tokenFor(code)); } catch (e) { notify(e.message); }
+}
