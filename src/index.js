@@ -223,7 +223,9 @@ export class GameRoom {
       currentTurnToken: room.players[room.currentTurn]?.token || null,
       hostToken: room.hostToken,
       stockCount: room.stock.length,
-      topDiscard: room.discards.at(-1) || null,\n      discardPile: clone(room.discards),\n      discardHistory: clone(room.discardHistory || room.discards),
+      topDiscard: room.discards.at(-1) || null,
+      discardPile: clone(room.discards),
+      discardHistory: clone(room.discardHistory || room.discards),
       winner: room.winner,
       message: room.message,
       you: {
@@ -422,7 +424,9 @@ export class GameRoom {
       const discardedPickedCard = action.id === player.pickedCardId;
       player.hand = player.hand.filter(c => c.id !== action.id);
       player.triplets = player.triplets.filter(group => !group.includes(action.id));
-      room.discards.push(card);\n      room.discardHistory ||= [];\n      room.discardHistory.push(clone(card));
+      room.discards.push(card);
+      room.discardHistory ||= [];
+      room.discardHistory.push(clone(card));
 
       if (player.pendingJokerUnlock) {
         player.pendingJokerUnlock = false;
