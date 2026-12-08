@@ -67,3 +67,12 @@ body.playing .move-tool{display:none}
  body.playing .move-tool{display:inline-block}
  body.playing .rules-panel{font-size:9px}
 }
+
+.player-discard-tabs{display:flex;gap:5px;overflow-x:auto;padding-top:6px}
+.discard-player-tab{white-space:nowrap;padding:5px 9px;font-size:8px}
+.discard-player-tab.active{background:#d8b875;color:#17231d}
+.picked-card-label{font-size:9px;color:#9ca99f;padding:3px 0}
+.picked-card-label.has-picked{color:#f0d18a;font-weight:800}
+@media(max-width:720px){.player-discard-tabs{gap:3px}.discard-player-tab{font-size:7px;padding:5px 6px}}
+
+body.playing .card.group-start{margin-left:12px} body.playing .card.grouped-card{outline:2px solid #58c98c;outline-offset:1px}
