@@ -79,7 +79,9 @@ $("confirm").onclick = () => {
   const ids = [...selected]; selected.clear(); send("confirmPureSet",{ids});
 };
 $("triplet").onclick = () => {
-  const ids = [...selected]; selected.clear(); send("addTriplet",{ids});
+  const ids = [...selected];
+  if (game) { const rest = orderedHand(game.you.hand).filter(c => !selected.has(c.id)); handOrder = [...rest.map(c=>c.id), ...ids]; }
+  selected.clear(); send("addTriplet",{ids});
 };
 $("discard").onclick = () => {
   if (selected.size !== 1) return notify("Select exactly one card to discard.");
@@ -120,14 +122,15 @@ function moveSelected(delta) {
 }
 $("moveLeft").onclick = () => moveSelected(-1);
 $("moveRight").onclick = () => moveSelected(1);
-$("sortRank").onclick = () => { if (!game) return; handOrder = [...game.you.hand].sort((a,b)=>rankValue(a)-rankValue(b) || String(a.suit).localeCompare(String(b.suit))).map(c=>c.id); render(); };
-$("sortSuit").onclick = () => { if (!game) return; const suits={"♠":0,"♥":1,"♦":2,"♣":3}; handOrder = [...game.you.hand].sort((a,b)=>(suits[a.suit]??4)-(suits[b.suit]??4) || rankValue(a)-rankValue(b)).map(c=>c.id); render(); };
+function sortByRank() { if (!game) return; handOrder = [...game.you.hand].sort((a,b)=>rankValue(a)-rankValue(b) || String(a.suit).localeCompare(String(b.suit))).map(c=>c.id); selected.clear(); render(); }
+$("sortRankBottom").onclick = sortByRank;
 function render() {
   if (!game) return;
   const me = game.you;
   $("lobby").classList.add("hidden");
   $("room").classList.toggle("hidden", game.started);
   $("game").classList.toggle("hidden", !game.started);
+  document.body.classList.toggle("playing", game.started);
 
   $("roomMsg").textContent = game.message || "Waiting for friends…";
   $("players").innerHTML = "";
@@ -201,11 +204,15 @@ function render() {
   }
 
   $("hand").innerHTML = "";
-  orderedHand(me.hand).forEach(c=>{
+  const baseOrder = orderedHand(me.hand);
+  const groupedIds = (me.triplets || []).flat();
+  const displayHand = [...baseOrder.filter(c => !groupedIds.includes(c.id)), ...groupedIds.map(id => me.hand.find(c => c.id === id)).filter(Boolean)];
+  displayHand.forEach(c=>{
     const handCard = cardElement(c,selected.has(c.id),false,()=>{
       if(selected.has(c.id)) selected.delete(c.id); else selected.add(c.id);
       render();
     });
+    if (groupedIds.includes(c.id)) handCard.classList.add("grouped-card");
     handCard.draggable = true;
     handCard.dataset.cardId = c.id;
     handCard.addEventListener("dragstart", e => { draggingCardId = c.id; handCard.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", c.id); });
@@ -216,25 +223,14 @@ function render() {
     $("hand").appendChild(handCard);
   });
 
-  $("groups").innerHTML = "";
-  me.triplets.forEach((group,index)=>{
-    const box=document.createElement("div");box.className="group";
-    const title=document.createElement("strong");title.textContent=`TRIPLET ${index+1}`;
-    const cards=document.createElement("div");cards.className="cards";
-    group.forEach(id=>{
-      const card=me.hand.find(c=>c.id===id);
-      if(card) cards.appendChild(cardElement(card,false,true));
-    });
-    const remove=document.createElement("button");remove.textContent="Remove triplet";
-    remove.onclick=()=>send("removeTriplet",{index});
-    box.append(title,cards,remove);$("groups").appendChild(box);
-  });
+  // Triplets are displayed together in the hand row; no duplicate group panel.
 
   const pureCanConfirm = !me.pureSet.length && selected.size===4 &&
     (!me.hasEverPicked || (myTurn && me.pickedThisTurn));
   $("confirm").disabled = !pureCanConfirm || !!game.winner;
-  $("confirm").textContent = me.pureSet.length ? "Pure set locked" : "Confirm selected 4 as pure set";
+  $("confirm").textContent = me.pureSet.length ? "Pure set locked" : "Confirm pure set";
   $("triplet").disabled = selected.size!==3 || me.triplets.length>=3 || !!game.winner;
+  $("sortRankBottom").disabled = !me.hand.length;
   $("discard").disabled = !myTurn || !me.pickedThisTurn || selected.size!==1 || !!game.winner;
   $("pickStock").disabled = !myTurn || me.pickedThisTurn || !!game.winner;
   $("pickDiscard").disabled = !myTurn || me.pickedThisTurn || !game.topDiscard || !!game.winner;
