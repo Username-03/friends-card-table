@@ -404,7 +404,7 @@ export class GameRoom {
       if (player.token !== room.hostToken) this.fail("Only the room creator can start.");
       if (room.started && room.phase !== "lobby") this.fail("A game or tournament is already active.");
       if (![2,3,4,5].includes(room.players.length)) this.fail("This version supports 2, 3, 4 or 5 players.");
-      room.roundNo = 1; room.roundsTotal = 5; room.roundWins = {}; room.tournamentWinners = []; room.roundScored = false; room.positionDeck = makePositionDeck();
+      room.roundNo = 1; room.roundsTotal = room.players.length; room.roundWins = {}; room.tournamentWinners = []; room.roundScored = false; room.positionDeck = makePositionDeck();
       room.positionDraws = {}; room.players.forEach(p => { room.positionDraws[p.token] = null; });
       room.positionGroups = []; room.positionPending = room.players.map(p => p.token);
       room.phase = "position-draw"; room.started = true; room.winner = null;
@@ -470,7 +470,7 @@ export class GameRoom {
         room.tournamentWinners = room.players.filter(p => (room.roundWins?.[p.token] || 0) === maxWins).map(p => p.token);
         room.phase = "tournament-complete";
         const names = room.players.filter(p=>room.tournamentWinners.includes(p.token)).map(p=>p.name).join(", ");
-        room.message = `Five rounds complete. Tournament winner${room.tournamentWinners.length===1?"":"s"}: ${names || "No winner"}.`;
+        room.message = `Tournament complete after ${room.roundsTotal} rounds. Winner${room.tournamentWinners.length===1?"":"s"}: ${names || "No winner"}.`;
         return this.saveAndBroadcast();
       }
       room.players.push(room.players.shift());
@@ -481,8 +481,8 @@ export class GameRoom {
 
     if (action.type === "rematch") {
       if (player.token !== room.hostToken) this.fail("Only the room host can start a rematch.");
-      if (room.phase !== "tournament-complete") this.fail("Finish all five rounds before starting a rematch.");
-      room.roundNo = 1; room.roundWins = {}; room.tournamentWinners = []; room.roundScored = false; room.positionDeck = makePositionDeck(); room.positionDraws = {}; room.positionGroups = [];
+      if (room.phase !== "tournament-complete") this.fail("Finish the tournament before starting a rematch.");
+      room.roundNo = 1; room.roundsTotal = room.players.length; room.roundWins = {}; room.tournamentWinners = []; room.roundScored = false; room.positionDeck = makePositionDeck(); room.positionDraws = {}; room.positionGroups = [];
       room.players.forEach(p => { room.positionDraws[p.token] = null; });
       room.positionPending = room.players.map(p=>p.token);
       room.winner = null; room.phase = "position-draw"; room.message = "New tournament: draw for starting position.";
@@ -556,13 +556,16 @@ export class GameRoom {
       this.isTurn(player);
       if (!player.pickedThisTurn || !player.pickedCardId) this.fail("Pick a card before declaring.");
       if (!player.pureSet || player.pureSet.length !== 4) this.fail("Confirm your four-card pure set before declaring.");
-      const pickedId = player.pickedCardId;
-      const picked = player.hand.find(c => c.id === pickedId);
-      if (!picked) this.fail("Your picked card could not be found.");
-
-      // The picked card is discarded on a successful declaration. Validate the
-      // other nine cards independently of the player's visual group arrangement.
-      const winningNine = player.hand.filter(c => c.id !== pickedId);
+      // A winning declaration lets the player choose ANY one of their ten
+      // remaining cards as the final discard, including a card from the
+      // original deal. The selected physical card is removed before validating
+      // the other nine cards; the newly picked card is not automatically forced.
+      const discardId = String(action.id || "");
+      if (!discardId) this.fail("Select the extra card you want to discard before declaring.");
+      const discardCard = player.hand.find(c => c.id === discardId);
+      if (!discardCard) this.fail("Your selected declaration discard is not in your hand.");
+      if (player.hand.length !== 10) this.fail("A declaration requires exactly ten cards after your pure set is locked.");
+      const winningNine = player.hand.filter(c => c.id !== discardId);
       // The common joker is usable only after this player has unlocked it.
       // A player who has not seen it can still win with natural cards and printed jokers.
       const wildRank = player.jokerUnlocked && room.cardJoker ? room.cardJoker.rank : null;
@@ -573,11 +576,11 @@ export class GameRoom {
         player.triplets = [];
         player.pickedThisTurn = false;
         player.pickedCardId = null;
-        room.discards.push(picked);
+        room.discards.push(discardCard);
         room.discardHistory ||= [];
-        room.discardHistory.push(clone(picked));
+        room.discardHistory.push(clone(discardCard));
         player.discardHistory ||= [];
-        player.discardHistory.push(clone(picked));
+        player.discardHistory.push(clone(discardCard));
         room.winner = player.token;
         this.recordRoundWinner(player.token);
         room.phase = "round-complete";
