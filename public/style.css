@@ -76,3 +76,31 @@ body.playing .move-tool{display:none}
 @media(max-width:720px){.player-discard-tabs{gap:3px}.discard-player-tab{font-size:7px;padding:5px 6px}}
 
 body.playing .card.group-start{margin-left:12px} body.playing .card.grouped-card{outline:2px solid #58c98c;outline-offset:1px}
+
+
+/* Fix: confirmed pure-set cards must always render in one horizontal row */
+#pure {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  width: 100%;
+  overflow-x: auto;
+}
+#pure .purelabel { display: block; flex: 0 0 auto; }
+#pure .cards {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 5px;
+  width: max-content;
+  min-width: 0;
+}
+#pure .card {
+  display: flex;
+  flex: 0 0 auto !important;
+  width: clamp(37px, 5.1vw, 62px);
+  height: clamp(55px, 7.4vw, 82px);
+}
