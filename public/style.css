@@ -77,30 +77,20 @@ body.playing .move-tool{display:none}
 
 body.playing .card.group-start{margin-left:12px} body.playing .card.grouped-card{outline:2px solid #58c98c;outline-offset:1px}
 
+/* Locked pure set remains inline with the rest of the hand */
+body.playing .hand { flex-wrap: nowrap; align-items: flex-end; }
+body.playing .pure-locked-card { outline: 2px solid #d8b875; outline-offset: 1px; opacity: .96; cursor: not-allowed; }
+body.playing .pure-locked-card::after { content: "🔒"; font-size: 9px; align-self: flex-end; }
 
-/* Fix: confirmed pure-set cards must always render in one horizontal row */
-#pure {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  width: 100%;
-  overflow-x: auto;
-}
-#pure .purelabel { display: block; flex: 0 0 auto; }
-#pure .cards {
-  display: flex !important;
-  flex-direction: row !important;
-  flex-wrap: nowrap !important;
-  align-items: flex-start;
-  justify-content: flex-start;
-  gap: 5px;
-  width: max-content;
-  min-width: 0;
-}
-#pure .card {
-  display: flex;
-  flex: 0 0 auto !important;
-  width: clamp(37px, 5.1vw, 62px);
-  height: clamp(55px, 7.4vw, 82px);
-}
+/* Tournament flow and result presentation */
+.phase-panel,.winner-banner,.round-controls{background:linear-gradient(145deg,#18251e,#101812);border:1px solid var(--line);border-radius:14px;padding:12px 16px;text-align:center}
+.phase-panel strong{color:#ead7a8;font-size:14px}.phase-panel p{font-size:11px;color:#bdc9bf;margin:6px 0 10px}
+.position-draws{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin:8px 0}
+.position-player{background:#0c1711;border:1px solid #c9a55b55;border-radius:9px;padding:7px 10px;font-size:10px;color:#eee4d1}
+.winner-banner{font-weight:800;font-size:clamp(16px,3vw,24px);color:#f3d58c;border-color:#d8b875;box-shadow:0 0 30px #d8b87522}
+.round-controls{display:flex;justify-content:center;gap:8px}
+.game-screen.position-phase .poker-table,.game-screen.position-phase .hand-panel,.game-screen.position-phase .rules-panel{display:none!important}
+
+body.playing .rules-panel{display:none!important}
+.game-screen.winner-phase .poker-table,.game-screen.winner-phase .hand-panel{display:none!important}
+.game-screen.winner-phase{grid-template-rows:auto auto auto auto!important;align-content:center}
