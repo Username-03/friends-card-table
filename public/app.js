@@ -73,6 +73,9 @@ $("join").onclick = () => {
   try { joinRoom($("code").value); } catch (e) { notify(e.message); }
 };
 $("start").onclick = () => send("start");
+$("drawPosition").onclick = () => send("drawPosition");
+$("nextRound").onclick = () => send("nextRound");
+$("rematch").onclick = () => send("rematch");
 $("pickStock").onclick = () => { selected.clear(); send("pick",{from:"stock"}); };
 $("pickDiscard").onclick = () => { selected.clear(); send("pick",{from:"discard"}); };
 $("confirm").onclick = () => {
@@ -159,8 +162,37 @@ function render() {
   if (!game.started) return;
   const myTurn = game.currentTurnToken === me.token;
   const winnerName = game.players.find(p => p.token === game.winner)?.name;
-  $("turn").textContent = winnerName ? `${winnerName} wins!` : (myTurn ? "Your turn" : `${game.players.find(p=>p.token===game.currentTurnToken)?.name || "Player"}'s turn`);
-  $("gameMsg").textContent = game.message || "";
+  const phase = game.phase || "playing";
+  $("game").classList.toggle("position-phase", phase === "position-draw" || phase === "position-tiebreak");
+  $("game").classList.toggle("winner-phase", phase === "round-complete" || phase === "tournament-complete");
+  $("turn").textContent = winnerName ? `${winnerName} wins!` : (phase === "position-draw" || phase === "position-tiebreak" ? "Draw for position" : `Round ${game.roundNo || 1} · ${myTurn ? "Your turn" : `${game.players.find(p=>p.token===game.currentTurnToken)?.name || "Player"}'s turn`}`);
+  const positionPanel = $("positionPanel");
+  const positioning = phase === "position-draw" || phase === "position-tiebreak";
+  positionPanel.classList.toggle("hidden", !positioning);
+  $("drawPosition").disabled = !positioning || !!game.positionDraws?.find(x=>x.token===me.token)?.card;
+  $("drawPosition").textContent = game.positionDraws?.find(x=>x.token===me.token)?.card ? "Card drawn — waiting" : "Draw my position card";
+  $("positionMessage").textContent = game.message || "Draw for starting position.";
+  $("positionDraws").innerHTML = "";
+  (game.positionDraws || []).forEach(entry => {
+    const item = document.createElement("div"); item.className = "position-player";
+    item.textContent = `${entry.name}: ${entry.card ? `${entry.card.rank}${entry.card.suit}` : "Waiting to draw"}`;
+    $("positionDraws").appendChild(item);
+  });
+  const winnerBanner = $("winnerBanner");
+  winnerBanner.classList.toggle("hidden", phase !== "round-complete" && phase !== "tournament-complete");
+  if (phase === "round-complete" || phase === "tournament-complete") {
+    if (phase === "tournament-complete") {
+      const champs = (game.tournamentWinners || []).map(token=>game.players.find(p=>p.token===token)?.name).filter(Boolean);
+      winnerBanner.textContent = `🏆 Tournament complete · ${champs.join(" & ") || "Results recorded"}`;
+    } else winnerBanner.textContent = `🏆 ${winnerName || "Round complete"} ${winnerName ? "wins" : ""} · Round ${game.roundNo} of ${game.roundsTotal}`;
+  }
+  const roundControls = $("roundControls");
+  roundControls.classList.toggle("hidden", phase !== "round-complete" && phase !== "tournament-complete");
+  const isHost = me.token === game.hostToken;
+  $("nextRound").classList.toggle("hidden", phase !== "round-complete" || !isHost);
+  $("nextRound").textContent = game.roundNo >= game.roundsTotal ? "Finish tournament" : `Start round ${(game.roundNo || 1)+1}`;
+  $("rematch").classList.toggle("hidden", phase !== "tournament-complete" || !isHost);
+  $("gameMsg").textContent = me.eliminated ? "You are eliminated for this round. Your cards are removed; you can return next round." : (game.message || "");
   $("stock").textContent = `Draw pile: ${game.stockCount}`;
   $("discardTop").textContent = game.topDiscard ? `Top: ${game.topDiscard.rank}${game.topDiscard.suit}` : "Discard pile empty";
   if ($("tableRoomCode")) $("tableRoomCode").textContent = game.code || currentCode || "------";
@@ -211,7 +243,7 @@ function render() {
     const el=document.createElement("div");el.className="opponent";
     el.textContent=p.name;
     const small=document.createElement("small");
-    small.textContent=`${p.cardCount} cards · ${p.pureLocked?"Pure set confirmed":"Collecting cards"}`;
+    small.textContent=p.eliminated ? "Eliminated for this round · returns next round" : `${p.cardCount} cards · ${p.pureLocked?"Pure set confirmed":"Collecting cards"}`;
     el.appendChild(small);
     if (me.token === game.hostToken) {
       const kick = document.createElement("button");
@@ -225,29 +257,34 @@ function render() {
     $("opponents").appendChild(el);
   });
 
+  // Locked pure-set cards remain in the same horizontal hand row.
   $("pure").innerHTML = "";
-  if (me.pureSet.length) {
-    const label=document.createElement("div");label.className="purelabel";label.textContent="🔒 CONFIRMED PURE SET";
-    const row=document.createElement("div");row.className="cards";
-    me.pureSet.forEach(c=>row.appendChild(cardElement(c,false,true)));
-    $("pure").append(label,row);
-  }
 
   $("hand").innerHTML = "";
   const baseOrder = orderedHand(me.hand);
   const groups = me.triplets || [];
   const groupedIds = groups.flat();
   const groupStarts = new Set(groups.map(g=>g[0]));
-  const displayHand = [...baseOrder.filter(c => !groupedIds.includes(c.id)), ...groups.flatMap(g=>g.map(id=>me.hand.find(c=>c.id===id)).filter(Boolean))];
+  const displayHand = [...(me.pureSet || []).map(c=>({...c, __locked:true})),
+    ...baseOrder.filter(c => !groupedIds.includes(c.id)),
+    ...groups.flatMap(g=>g.map(id=>me.hand.find(c=>c.id===id)).filter(Boolean))];
+  if (me.pureSet?.length) $("hand").classList.add("has-locked-pure");
+  else $("hand").classList.remove("has-locked-pure");
   displayHand.forEach(c=>{
-    const handCard = cardElement(c,selected.has(c.id),false,()=>{
+    const handCard = cardElement(c,selected.has(c.id),!!c.__locked,c.__locked ? null : ()=>{
       if(selected.has(c.id)) selected.delete(c.id); else selected.add(c.id);
       render();
     });
     if (groupedIds.includes(c.id)) handCard.classList.add("grouped-card");
     if (groupStarts.has(c.id)) handCard.classList.add("group-start");
-    handCard.draggable = true;
+    handCard.draggable = !c.__locked;
     handCard.dataset.cardId = c.id;
+    if (c.__locked) {
+      handCard.title = "Confirmed pure set — locked";
+      handCard.classList.add("pure-locked-card");
+      $("hand").appendChild(handCard);
+      return;
+    }
     handCard.addEventListener("dragstart", e => { draggingCardId = c.id; handCard.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", c.id); });
     handCard.addEventListener("dragend", () => { draggingCardId = null; handCard.classList.remove("dragging"); document.querySelectorAll(".drop-target").forEach(x=>x.classList.remove("drop-target")); });
     handCard.addEventListener("dragover", e => { if (draggingCardId && draggingCardId !== c.id) { e.preventDefault(); handCard.classList.add("drop-target"); } });
@@ -260,15 +297,15 @@ function render() {
 
   const pureCanConfirm = !me.pureSet.length && selected.size===4 &&
     (!me.hasEverPicked || (myTurn && me.pickedThisTurn));
-  $("confirm").disabled = !pureCanConfirm || !!game.winner;
+  $("confirm").disabled = !pureCanConfirm || !!game.winner || phase !== "playing";
   $("confirm").textContent = me.pureSet.length ? "Pure set locked" : "Confirm pure set";
-  $("triplet").disabled = selected.size<1 || !!game.winner;
+  $("triplet").disabled = selected.size<1 || !!game.winner || phase !== "playing";
   $("triplet").textContent = "Group";
   $("sortRankBottom").disabled = !me.hand.length;
-  $("discard").disabled = !myTurn || !me.pickedThisTurn || selected.size!==1 || !!game.winner;
-  $("declareHand").disabled = !myTurn || !me.pickedThisTurn || !me.jokerUnlocked || !!game.winner;
-  $("pickStock").disabled = !myTurn || me.pickedThisTurn || !!game.winner;
-  $("pickDiscard").disabled = !myTurn || me.pickedThisTurn || !game.topDiscard || !!game.winner;
+  $("discard").disabled = !myTurn || !me.pickedThisTurn || selected.size!==1 || !!game.winner || phase !== "playing";
+  $("declareHand").disabled = !myTurn || !me.pickedThisTurn || me.pureSet.length!==4 || !!game.winner || phase !== "playing";
+  $("pickStock").disabled = !myTurn || me.pickedThisTurn || !!game.winner || phase !== "playing";
+  $("pickDiscard").disabled = !myTurn || me.pickedThisTurn || !game.topDiscard || !!game.winner || phase !== "playing";
 }
 const initialRoom = new URLSearchParams(location.search).get("room");
 if (initialRoom) {
