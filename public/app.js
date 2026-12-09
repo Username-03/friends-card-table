@@ -86,7 +86,11 @@ $("triplet").onclick = () => {
   if (game) { const rest = orderedHand(game.you.hand).filter(c => !selected.has(c.id)); handOrder = [...rest.map(c=>c.id), ...ids]; }
   selected.clear(); send("addTriplet",{ids});
 };
-$("declareHand").onclick = () => send("declare");
+$("declareHand").onclick = () => {
+  if (selected.size !== 1) return notify("Select the extra card you want to discard, then press Declare.");
+  const id = [...selected][0];
+  send("declare", {id});
+};
 $("discard").onclick = () => {
   if (selected.size !== 1) return notify("Select exactly one card to discard.");
   const id = [...selected][0]; selected.clear(); send("discard",{id});
@@ -303,7 +307,7 @@ function render() {
   $("triplet").textContent = "Group";
   $("sortRankBottom").disabled = !me.hand.length;
   $("discard").disabled = !myTurn || !me.pickedThisTurn || selected.size!==1 || !!game.winner || phase !== "playing";
-  $("declareHand").disabled = !myTurn || !me.pickedThisTurn || me.pureSet.length!==4 || !!game.winner || phase !== "playing";
+  $("declareHand").disabled = !myTurn || !me.pickedThisTurn || me.pureSet.length!==4 || selected.size!==1 || !!game.winner || phase !== "playing";
   $("pickStock").disabled = !myTurn || me.pickedThisTurn || !!game.winner || phase !== "playing";
   $("pickDiscard").disabled = !myTurn || me.pickedThisTurn || !game.topDiscard || !!game.winner || phase !== "playing";
 }
