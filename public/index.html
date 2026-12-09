@@ -25,7 +25,10 @@
 
 <section id="game" class="game-screen hidden">
 <div class="table-topbar"><div class="table-brand">♠ FRIENDS RUMMY <span>PRIVATE TABLE</span></div><div class="table-meta">ROOM <b id="tableRoomCode">------</b><button id="copyInvite" class="secondary">Invite</button></div></div>
-<div class="status-strip"><div><small class="eyebrow">TURN</small><strong id="turn">Waiting…</strong></div><div class="joker"><small>YOUR CARD JOKER</small><strong id="joker">LOCKED</strong></div><p id="gameMsg" class="turn-message"></p></div>
+<div class="status-strip"><div><small class="eyebrow">ROUND / TURN</small><strong id="turn">Waiting…</strong></div><div class="joker"><small>YOUR CARD JOKER</small><strong id="joker">LOCKED</strong></div><p id="gameMsg" class="turn-message"></p></div>
+<div id="positionPanel" class="phase-panel hidden"><strong>Draw for starting position</strong><p id="positionMessage">Each player draws one card. Highest rank goes first; suits break ties: ♠ ♥ ♦ ♣.</p><div id="positionDraws" class="position-draws"></div><button id="drawPosition" class="primary">Draw my position card</button></div>
+<div id="winnerBanner" class="winner-banner hidden"></div>
+<div id="roundControls" class="round-controls hidden"><button id="nextRound" class="primary">Next round</button><button id="rematch" class="primary hidden">Start a new tournament</button></div>
 <div class="poker-table"><div id="opponents" class="opponents"></div>
 <div class="table-center">
 <div class="pile"><span class="pile-label">CLOSED DECK</span><div class="pile-card card-back">♠<small>RUMMY</small></div><b id="stock">Draw pile: 0</b><button id="pickStock" class="table-action">DRAW</button></div>
